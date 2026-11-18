@@ -14,12 +14,16 @@ module traffic_light_fsm(
 		RED
 	} state_t;
 
-	state_t 		state, next_state;
-	logic 		green_done,  yellow_done,  short_done,  ped_done;
-	logic [3:0] green_left,  yellow_left,  short_left,  ped_left;
-	logic 		green_rst_n, yellow_rst_n, short_rst_n, ped_rst_n;
-	logic			short;
+	state_t 		state = GREEN, next_state;
+	logic 		green_done,  yellow_done,  ped_done;
+	logic [3:0] green_left,  yellow_left,  ped_left;
+	logic 		green_rst_n, yellow_rst_n, ped_rst_n;
+	logic short = 0;
 	
+	// флаги перезагрузок
+	assign green_rst_n = rst_n & (state == GREEN);
+	assign yellow_rst_n = rst_n & (state == YELLOW);
+	assign ped_rst_n = rst_n & (state == RED);
 
 	phase_timer #( .SECONDS(12) ) tgreen (
 		.clk(clk),
@@ -35,12 +39,6 @@ module traffic_light_fsm(
 		.time_left(yellow_left)
 	);
 	
-	phase_timer #( .SECONDS(3) ) tshort (
-		.clk(clk),
-		.rst_n(short_rst_n),
-		.timer_done(short_done),
-		.time_left(short_left)
-	);
 	
 	phase_timer #( .SECONDS(10) ) tped (
 		.clk(clk),
@@ -56,18 +54,15 @@ module traffic_light_fsm(
 		.blink(blink)
 	);
 	
-	// флаги перезагрузок
-	assign green_rst_n = rst_n & (state == GREEN) & ~short;
-	assign short_rst_n = rst_n & (state == GREEN) & short;
-	assign yellow_rst_n = rst_n & (state == YELLOW);
-	assign ped_rst_n = rst_n & (state == RED);
 	
 	always_ff @(posedge clk or negedge rst_n) begin  // поведение по тыку кнопки
 		if(!rst_n) short <= 1'b0;
 		else begin
-			if(state != GREEN) short <= 1'b0;
-			else begin
-				if(green_left > 4'd3 && btn_ped && !short) short <= 1'b1;
+		   short <= 1'b0;
+			if(state == GREEN)
+			begin
+				if(green_left > 4'd3 && (~(btn_ped)) && short == 0) short <= 1'b1;
+				else if(short == 1'b1) short <= 1'b1;
 			end
 		end
 	end
@@ -81,8 +76,7 @@ module traffic_light_fsm(
 		next_state = state;
 		case(state)
 			GREEN: begin
-				if(short) next_state = YELLOW;
-				else if(green_done) next_state = YELLOW;
+				if(green_done || short) next_state = YELLOW;
 			end
 			
 			YELLOW: begin
@@ -107,8 +101,8 @@ module traffic_light_fsm(
 			GREEN: begin
 				cars_lights[0] = 1'b1;
 				ped_lights[1] = 1'b1;
-				if(short) time_left = short_left;
-				else time_left = green_left + 4'd3;
+				//if(short) time_left = 4'd3;
+				time_left = green_left + 4'd3;
 			end
 			
 			YELLOW: begin

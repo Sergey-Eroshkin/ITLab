@@ -11,18 +11,21 @@ module phase_timer #(
 	clk_divider #( .DIV_LIMIT(DIV_LIMIT_1S) ) d1(
 		.clk(clk),
 		.rst_n(rst_n),
-		.tick(tick));
+		.tick(tick)
+	);
 	always_ff @(posedge clk or negedge rst_n) begin
 		if(!rst_n) begin
 			time_left <= 4'(SECONDS);
-			timer_done <= 1'b0;
 		end else begin
 			if(tick) begin
 				if(time_left > 0) begin
 					time_left <= time_left - 4'b0001;
-					if(time_left == 4'b0001) timer_done <= 1'b1;
+				end
+				else begin
+					time_left <= 4'b0000;
 				end
 			end
 		end
 	end
+	assign timer_done = (time_left == 4'b0000);
 endmodule

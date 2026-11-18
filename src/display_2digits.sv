@@ -3,6 +3,7 @@ module display_2digits (
 	output logic [6:0]  seg0,
 	output logic [6:0]  seg1
 );
+	logic [3:0] digits_a, digits_b;
 	always_comb begin
 		digits_a = number % 10;           
 		digits_b = (number / 10) % 10;
