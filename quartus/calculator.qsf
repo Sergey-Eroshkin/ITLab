@@ -772,3 +772,4 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../src/rpn_stack.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/rpn_alu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/sram_memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rpn_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/helper_fsm.sv

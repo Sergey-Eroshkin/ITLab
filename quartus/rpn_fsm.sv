@@ -63,8 +63,8 @@ always_comb begin
 	
 	case(state) begin
 		S_IDLE: begin
-			sp = 1'b0;
-			addr = 1'b0;
+			sp = 1'd0;
+			addr = 1'd0;
 			if(start) next_state = S_FETCH;
 		end
 		S_FETCH: begin
@@ -82,9 +82,21 @@ always_comb begin
 			leds[1] = 1'b1;
 			addr = addr + 1'b1;
 			if(err) next_state = S_ERROR;
-			next_state = S_FETCH;
+			else next_state = S_FETCH;
 		end
 		S_EXEC_OP: begin
+			work = 1'b1;
+			leds[2] = 1'b1;
+			if(ready) next_state = S_FINISH;
+		end
+		S_FINISH: begin
+			work = 1'b0;
+			addr = addr + 1'b1;
+			leds[3] = 1'b1;
+			if(sp != 1'd1) next_state = S_ERROR;
+		end
+		S_ERROR: begin
+			leds[4] = 1'b1;
 			
 		end
 	endcase
