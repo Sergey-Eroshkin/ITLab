@@ -11,9 +11,6 @@ module sram_memory (
 	end
 	
 	always_ff @(posedge clk) begin
-		/*if(we) begin
-		end*/  // <-------- ??? input
-		
 		byte_out <= mem[addr];
 	end
 

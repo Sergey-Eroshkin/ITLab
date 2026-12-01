@@ -14,9 +14,9 @@ module rpn_stack #(
 	logic [7:0] mem [0:DEPTH - 1];
 	logic [4:0] sp_reg = 5'b00000;
 	assign sp = sp_reg;
-	assign underflow_err = underflow_err & (sp_reg == 5'b00000);
+	assign underflow_err = pop & (sp_reg == 5'b00000);
 
-	assign data_out = (sp_reg > 5'b00000) ? mem[sp_reg - 1'b1] : 8'b00000000;  // ???
+	assign data_out = (sp_reg > 5'b00000) ? mem[sp_reg - 1'b1] : 8'b00000000;
 	
 	always_ff @(posedge clk or negedge rst_n) begin
 		if(!rst_n) sp_reg <= 5'b00000;
@@ -30,7 +30,6 @@ module rpn_stack #(
 			else if(pop) begin
 				if(sp_reg > 0) begin
 					sp_reg <= sp_reg - 1'b1;
-					//data_out <= mem[sp_reg];   <-------- ???
 				end
 			end
 		end
