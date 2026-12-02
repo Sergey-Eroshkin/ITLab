@@ -31,4 +31,4 @@ module rpn_alu (
 		endcase
 	end
 
-endmodule;
+endmodule

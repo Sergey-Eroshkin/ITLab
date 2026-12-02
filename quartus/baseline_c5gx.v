@@ -170,4 +170,14 @@ module baseline_c5gx(
 
 );
 
+rpn_fsm main(
+	.clk(CLOCK_B5B_50),
+	.rst_n(KEY[0]),
+	.start(KEY[1]),
+	.led(LEDR[4:0]),
+	.hex0(HEX0),
+	.hex1(HEX1),
+	.hex2(HEX2)
+);
+
 endmodule

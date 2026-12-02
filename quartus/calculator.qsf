@@ -759,7 +759,6 @@ set_global_assignment -name OPTIMIZE_HOLD_TIMING "ALL PATHS"
 set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
 set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
 set_global_assignment -name VERILOG_FILE baseline_c5gx.v
-set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
 set_global_assignment -name BOARD "Cyclone V GX Starter Kit"
 set_global_assignment -name EDA_SIMULATION_TOOL "ModelSim (SystemVerilog)"
 set_global_assignment -name EDA_TIME_SCALE "1 ps" -section_id eda_simulation
@@ -771,5 +770,10 @@ set_global_assignment -name EDA_GENERATE_FUNCTIONAL_NETLIST OFF -section_id eda_
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/rpn_stack.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/rpn_alu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/sram_memory.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rpn_fsm.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/helper_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/tick_generator.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/bcd_converter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/hex7seg_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/display_controller.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/rpn_fsm.sv
+set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

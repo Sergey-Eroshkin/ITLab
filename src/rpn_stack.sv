@@ -2,7 +2,7 @@ module rpn_stack #(
 	parameter int DEPTH = 16 
 ) (
 	input  logic 		 clk,
-	input  logic 		 rst_n,
+	input  logic       rst_n,
 	input  logic 		 push,
 	input  logic 	    pop,
 	input  logic [7:0] data_in,
@@ -34,5 +34,4 @@ module rpn_stack #(
 			end
 		end
 	end
-
-endmodule;
+endmodule

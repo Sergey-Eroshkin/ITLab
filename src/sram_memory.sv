@@ -14,4 +14,4 @@ module sram_memory (
 		byte_out <= mem[addr];
 	end
 
-endmodule;
+endmodule
