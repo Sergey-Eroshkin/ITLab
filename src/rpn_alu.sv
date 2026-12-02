@@ -6,24 +6,33 @@ module rpn_alu (
 	output logic       zero_div_err
 );
 
+	logic signed [7:0] s_a;
+	logic signed [7:0] s_b;
+	
+	assign s_a = operand_a;
+	assign s_b = operand_b;
+
 	always_comb begin
 		result = 8'b00000000;
 		zero_div_err = 1'b0;
+		
 		case (op_code)
 			3'd1: begin
-				result = operand_a + operand_b;
+				result = s_a + s_b;
 			end
 			3'd2: begin
-				result = operand_a - operand_b;
+				result = s_a - s_b;
 			end
 			3'd3: begin
-				result = operand_a * operand_b;
+				result = s_a * s_b;
 			end
-			3'd1: begin
-				if(operand_b == 1'b0) begin
+			3'd4: begin
+				if (operand_b == 8'd0) begin
 					zero_div_err = 1'b1;
 					result = 8'b00000000;
-				end else result = operand_a / operand_b;
+				end else begin
+					result = s_a / s_b;
+				end
 			end
 			default: begin
 				result = 8'b00000000;

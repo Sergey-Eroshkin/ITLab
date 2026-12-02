@@ -1,144 +1,184 @@
 module rpn_fsm (
-	input  logic clk,
-	input  logic rst_n,
-	input  logic start,
-	input  logic tick,
-	//___
-	input  logic [7:0] data_out,
-	input  logic [4:0] sp,
-	input  logic       underflow_err,
-	
-	output logic [7:0] data_in,
-	output logic       push,
-	output logic       pop,
-	//___
-	input  logic [7:0] byte_out,
-	
-	output logic       we,
-	output logic [7:0] addr,
-	//___
-	input  logic [7:0] alu_result,
-	input  logic       zero_div_err,
-	
-	output logic [2:0] op_code,
-	output logic [7:0] op_a,
-	output logic [7:0] op_b,
-	//___
-	output logic [5:0] led,
-	output logic [6:0] hex0,
-	output logic [6:0] hex1,
-	output logic [6:0] hex2
+    input  logic       clk,
+    input  logic       rst_n,
+    input  logic       start,        
+    input  logic       tick,         
+    
+    output logic [4:0] led,
+    output logic [7:0] hex_number,   
+    output logic       err_out       
 );
 
-typedef enum logic [2:0] {
-	S_IDLE,
-	S_FETCH,
-	S_DECODE,
-	S_PUSH_OPERAND,
-	S_EXEC_OP,
-	S_FINISH,
-	S_ERROR
-} state_t;
+    logic       push, pop;
+    logic [7:0] data_in, data_out;
+    logic [4:0] sp;
+    logic       underflow_err;
+    
+    logic [2:0] op_code;
+    logic [7:0] op_a, op_b;
+    logic [7:0] alu_result;
+    logic       zero_div_err;
+    
+    logic [7:0] addr;
+	 logic [7:0] byte_out;
 
-state_t state, next_state;
+    assign err_out = underflow_err | zero_div_err;
 
-logic [7:0] addr_reg;
-logic [7:0] op_a_reg, op_b_reg;
+    rpn_stack stack (
+        .clk(clk),
+        .rst_n(rst_n),
+        .push(push),
+        .pop(pop),
+        .data_in(data_in),
+        .data_out(data_out),
+        .sp(sp),
+        .underflow_err(underflow_err)
+    );
 
+    rpn_alu alu (
+        .op_code(op_code),
+        .operand_a(op_a),
+        .operand_b(op_b),
+        .result(alu_result),
+        .zero_div_err(zero_div_err)
+    );
 
-rpn_stack stack(
-	.clk(clk),
-	.push(push),
-	.pop(pop),
-	.data_in(data_in),
-	.data_out(data_out),
-	.sp(sp),
-	.underflow_err(underflow_err)
-);
+    sram_memory mem (
+        .clk(clk),
+        .we(1'b0),
+        .addr(addr),
+        .byte_out(byte_out)
+    );
 
-display_controller dis(
-	.clk(clk),
-	.number(tmp_reg),
-	.err(err),
-	.hex0(hex0),
-	.hex1(hex1),
-	.hex2(hex2)
-);
+    typedef enum logic [3:0] {
+        S_IDLE,
+        S_FETCH,
+        S_DECODE,
+        S_PUSH_OPERAND,
+        S_POP_B,
+        S_POP_A,
+        S_EXEC,
+        S_PUSH_RES,
+        S_WAIT,
+        S_FINISH,
+        S_ERROR
+    } state_t;
 
-sram_memory mem(
-	.clk(clk),
-	.we(we),
-	.addr(addr),
-	.byte_out(byte_out)
-);
+    state_t state, next_state;
 
-always_ff @(posedge clk or negedge rst_n) begin
-	if(!rst_n) begin
-		state <= S_IDLE;
-		addr_reg <= 0;
-		push <= 0;
-		pop <= 0;
-	end
-end
- 
+    logic [7:0] addr_reg;
+    logic [7:0] op_a_reg, op_b_reg;
+    logic [2:0] op_code_reg;
 
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            state <= S_IDLE;
+            addr_reg <= 8'd0;
+            push <= 1'b0;
+            pop <= 1'b0;
+            data_in <= 8'd0;
+            op_a_reg <= 8'd0;
+            op_b_reg <= 8'd0;
+            op_code_reg <= 3'd0;
+            led <= 5'b000000;
+            hex_number <= 8'd0;
+        end else begin
+            push <= 1'b0;
+            pop  <= 1'b0;
+            case (state)
+                S_IDLE: begin
+                    addr_reg <= 8'd0;
+                    led <= 5'b000000;
+                    hex_number <= 8'd0;
+                end
+                S_FETCH: begin
+                    led[0] <= 1'b1;
+                end
+					 S_DECODE: begin
+                    if (byte_out[7] == 1'b1 && byte_out != 8'hFF) begin
+                        op_code_reg <= byte_out[2:0];
+                    end
+                end
+                S_PUSH_OPERAND: begin
+                    data_in <= {1'b0, byte_out[6:0]}; 
+                    push    <= 1'b1;
+                    led[1]  <= 1'b1;
+                    hex_number <= {1'b0, byte_out[6:0]};
+                end
+                S_POP_B: begin
+                    op_b_reg <= data_out;
+                    pop      <= 1'b1;
+                    led[2]   <= 1'b1;
+                end
+                S_POP_A: begin
+                    op_a_reg <= data_out;
+                    pop      <= 1'b1;
+                end
+                S_EXEC: begin
+                    data_in <= alu_result;
+                    push    <= 1'b1;
+                    hex_number <= alu_result;
+                end
+                S_WAIT: begin
+                    if (tick) begin
+                        addr_reg <= addr_reg + 1'b1;
+                    end
+                end
+                S_FINISH: begin
+                    led[3] <= 1'b1;
+                    hex_number <= data_out; 
+                end
+                S_ERROR: begin
+                    led[4] <= 1'b1;
+                    hex_number <= 8'hEE; // <---- код для отображения Err
+                end
+            endcase
+        end
+    end
 
+    always_comb begin
+        next_state = state;
 
-help_fsm hfsm(
-	.clk(clk),
-	.rst_n(rst_n),
-	.sp(sp),
-	.work(work),
-	.addr(addr),
-	.err(err),
-	.ready(ready),
-	.answer(tmp_reg)
-);
-
-
-always_comb begin
-	next_state = state;
-	
-	case(state)
-		S_IDLE: begin
-			sp = 1'd0;
-			addr = 1'd0;
-			if(start) next_state = S_FETCH;
-		end
-		S_FETCH: begin
-			next_state = S_DECODE;
-			led[0] = 1'b1;
-		end
-		S_DECODE: begin
-			if(data_out == 8'b11111111) next_state = S_FINISH;
-			else if(data_out[7] == 1'b0) next_state = S_PUSH_OPERAND;
-			else next_state = S_EXEC_OP;
-		end
-		S_PUSH_OPERAND: begin
-			tmp_reg_in = data_out;
-			push = 1'b1;
-			led[1] = 1'b1;
-			addr = addr + 1'b1;
-			if(err) next_state = S_ERROR;
-			else next_state = S_FETCH;
-		end
-		S_EXEC_OP: begin
-			work = 1'b1;
-			led[2] = 1'b1;
-			if(err) next_state = S_ERROR;
-			else if(ready) next_state = S_FINISH;
-		end
-		S_FINISH: begin
-			work = 1'b0;
-			addr = addr + 1'b1;
-			led[3] = 1'b1;
-			if(sp != 1'd1) next_state = S_ERROR;
-		end
-		S_ERROR: begin
-			led[4] = 1'b1;
-			err = 1'b1;
-		end
-	endcase
-end
+        case (state)
+            S_IDLE:
+                if (start) next_state = S_FETCH;
+            S_FETCH:
+                next_state = S_DECODE;
+            S_DECODE: begin
+                if (byte_out == 8'hFF) begin
+                    next_state = S_FINISH;
+                end else if (byte_out[7] == 1'b0) begin
+                    next_state = S_PUSH_OPERAND;
+                end else begin
+                    if (sp < 5'd2) next_state = S_ERROR;
+                    else next_state = S_POP_B;
+                end
+            end
+            S_PUSH_OPERAND:
+                next_state = S_WAIT;
+            S_POP_B:
+                next_state = S_POP_A;
+            S_POP_A:
+                next_state = S_EXEC;
+            S_EXEC: begin
+                if (err_out) next_state = S_ERROR;
+                else         next_state = S_WAIT;
+            end
+            S_WAIT:
+                if (tick) next_state = S_FETCH;
+            S_FINISH: begin
+                if (sp != 5'd1) next_state = S_ERROR;
+            end
+            S_ERROR:
+                next_state = S_ERROR; 
+            default:
+                next_state = S_IDLE;
+        endcase
+    end
+    assign addr = addr_reg;
+    
+    assign op_a = op_a_reg;
+    assign op_b = op_b_reg;
+    assign op_code = op_code_reg;
 
 endmodule

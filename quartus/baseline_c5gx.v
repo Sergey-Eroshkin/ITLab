@@ -170,14 +170,15 @@ module baseline_c5gx(
 
 );
 
-rpn_fsm main(
+top_calculator calc(
 	.clk(CLOCK_B5B_50),
 	.rst_n(KEY[0]),
-	.start(KEY[1]),
+	.start(~KEY[1]),
 	.led(LEDR[4:0]),
-	.hex0(HEX0),
+	.hex3(HEX3),
+	.hex2(HEX2),
 	.hex1(HEX1),
-	.hex2(HEX2)
+	.hex0(HEX0)
 );
 
 endmodule
